@@ -1,0 +1,416 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Enhanced User model with roles
+model User {
+  id               String   @id @default(cuid())
+  identifierHash   String   @unique
+  loginType        String   // "aadhaar", "pan", "udyam", "gstin"
+  contactPhone     String?
+  contactEmail     String?
+  isVerified       Boolean  @default(false)
+  role             String   @default("msme_user") // "msme_user", "zone_officer", "state_officer"
+  assignedZoneId   String?  @unique
+  profileComplete  Boolean  @default(false)
+  udyamId          String?  @unique
+  gstin            String?  @unique
+  businessName     String?
+  address          String?
+  pinCode          String?
+  geoCoordinates   Json?    // {lat, lng}
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  msmeRegistrations MSMERegistration[]
+  ubicCards        UBIC[]
+  documents        Document[]
+  chatSessions     ChatSession[]
+  otps            OTP[]
+  assignedZone     SmartZone? @relation("ZoneOfficer", fields: [assignedZoneId], references: [id])
+  //complianceLogs   ComplianceLog[]
+  infraBookings    InfraBooking[]
+  trainingEnrollments TrainingEnrollment[]
+  loanApplications LoanApplication[]
+  insolvencyRequests InsolvencyRequest[]
+  communityPosts   CommunityPost[]
+
+  // Add these lines for msmeUsers
+  zoneId           String?
+  zone             SmartZone? @relation("ZoneMembers", fields: [zoneId], references: [id])
+
+
+  @@map("users")
+}
+
+// Smart Industrial Zones
+model SmartZone {
+  id              String   @id @default(cuid())
+  name            String   // "Okhla Industrial Area", "Bawana Industrial Area"
+  code            String   @unique // "OKH", "BAW", "NAR"
+  description     String?
+  address         String
+  pinCodes        String[] // Array of PIN codes covered
+  gisCoordinates  Json     // GeoJSON polygon data
+  centerLat       Float
+  centerLng       Float
+  facilities      Json     // Available facilities
+  contactOfficer  String?
+  contactPhone    String?
+  contactEmail    String?
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  zoneOfficer     User?    @relation("ZoneOfficer")
+  infraAssets     InfraAsset[]
+  trainingSessions TrainingSession[]
+  msmeUsers       User[]   @relation("ZoneMembers")
+  communityPosts  CommunityPost[]
+
+  @@map("smart_zones")
+}
+
+// Infrastructure Assets in zones
+model InfraAsset {
+  id              String   @id @default(cuid())
+  name            String   // "CNC Machine", "Testing Lab", "Warehouse"
+  type            String   // "machine", "lab", "warehouse", "logistics"
+  description     String?
+  capacity        String?  // "10 units/day", "500 sq ft"
+  hourlyRate      Float?
+  dailyRate       Float?
+  monthlyRate     Float?
+  availability    Json     // Calendar availability
+  specifications  Json?    // Technical specs
+  images          String[] // Image URLs
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  zoneId          String
+  zone            SmartZone @relation(fields: [zoneId], references: [id])
+  bookings        InfraBooking[]
+
+  @@map("infra_assets")
+}
+
+// Infrastructure Bookings
+model InfraBooking {
+  id              String   @id @default(cuid())
+  startDate       DateTime
+  endDate         DateTime
+  duration        String   // "hourly", "daily", "monthly"
+  totalCost       Float
+  purpose         String
+  status          String   @default("pending") // "pending", "confirmed", "completed", "cancelled"
+  paymentStatus   String   @default("pending") // "pending", "paid", "refunded"
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  userId          String
+  user            User     @relation(fields: [userId], references: [id])
+  assetId         String
+  asset           InfraAsset @relation(fields: [assetId], references: [id])
+
+  @@map("infra_bookings")
+}
+
+// Training Programs
+model TrainingSession {
+  id              String   @id @default(cuid())
+  title           String
+  description     String
+  type            String   // "technical", "digital", "export", "compliance"
+  mode            String   // "physical", "online", "hybrid"
+  startDate       DateTime
+  endDate         DateTime
+  venue           String?
+  maxParticipants Int
+  currentEnrolled Int      @default(0)
+  fee             Float    @default(0)
+  instructor      String?
+  materials       Json?    // Links to materials
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  zoneId          String
+  zone            SmartZone @relation(fields: [zoneId], references: [id])
+  enrollments     TrainingEnrollment[]
+
+  @@map("training_sessions")
+}
+
+// Training Enrollments
+model TrainingEnrollment {
+  id              String   @id @default(cuid())
+  status          String   @default("enrolled") // "enrolled", "attended", "completed", "cancelled"
+  attendanceMarked Boolean @default(false)
+  feedback        String?
+  rating          Int?     // 1-5 stars
+  certificateUrl  String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  userId          String
+  user            User     @relation(fields: [userId], references: [id])
+  sessionId       String
+  session         TrainingSession @relation(fields: [sessionId], references: [id])
+
+  @@unique([userId, sessionId])
+  @@map("training_enrollments")
+}
+
+// Compliance Tracking
+
+// Credit Marketplace
+model CreditOffer {
+  id              String   @id @default(cuid())
+  lenderName      String   // "SBI", "HDFC", "LendingKart"
+  lenderType      String   // "bank", "nbfc", "fintech", "government"
+  productName     String   // "SME Loan", "Mudra Loan"
+  minAmount       Float
+  maxAmount       Float
+  interestRate    Float    // Annual percentage
+  processingFee   Float?
+  tenure          String   // "12-60 months"
+  collateral      String   // "required", "not_required", "optional"
+  eligibility     Json     // Eligibility criteria
+  documents       Json     // Required documents
+  features        String[] // Key features
+  applicationUrl  String?
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  applications    LoanApplication[]
+
+  @@map("credit_offers")
+}
+
+// Loan Applications
+model LoanApplication {
+  id              String   @id @default(cuid())
+  amount          Float
+  purpose         String
+  status          String   @default("draft") // "draft", "submitted", "under_review", "approved", "rejected", "disbursed"
+  applicationData Json     // Form data
+  bankRemarks     String?
+  approvedAmount  Float?
+  interestRate    Float?
+  disbursedDate   DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  userId          String
+  user            User     @relation(fields: [userId], references: [id])
+  offerId         String
+  offer           CreditOffer @relation(fields: [offerId], references: [id])
+
+  @@map("loan_applications")
+}
+
+// Insolvency & Exit Support
+model InsolvencyRequest {
+  id              String   @id @default(cuid())
+  type            String   // "voluntary_closure", "debt_restructuring", "insolvency_proceedings"
+  reason          String
+  totalDebt       Float?
+  totalAssets     Float?
+  creditorsList   Json?
+  status          String   @default("initiated") // "initiated", "under_review", "approved", "completed"
+  assignedIP      String?  // Insolvency Professional
+  documents       Json?
+  timeline        Json?    // Process timeline
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  userId          String
+  user            User     @relation(fields: [userId], references: [id])
+
+  @@map("insolvency_requests")
+}
+
+// Community & Collaboration
+model CommunityPost {
+  id              String   @id @default(cuid())
+  title           String
+  content         String
+  type            String   // "collaboration", "tender", "job", "announcement", "query"
+  category        String?  // "manufacturing", "services", "trading"
+  tags            String[]
+  attachments     String[] // File URLs
+  isActive        Boolean  @default(true)
+  views           Int      @default(0)
+  likes           Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  userId          String
+  user            User     @relation(fields: [userId], references: [id])
+  zoneId          String?
+  zone            SmartZone? @relation(fields: [zoneId], references: [id])
+  responses       CommunityResponse[]
+
+  @@map("community_posts")
+}
+
+// Community Post Responses
+model CommunityResponse {
+  id              String   @id @default(cuid())
+  content         String
+  attachments     String[] // File URLs
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  postId          String
+  post            CommunityPost @relation(fields: [postId], references: [id])
+  userId          String
+
+  @@map("community_responses")
+}
+
+model OTP {
+  id         String   @id @default(cuid())
+  identifier String
+  hashedOtp  String
+  expiresAt  DateTime
+  attempts   Int      @default(0)
+  used       Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("otps")
+}
+
+model MSMERegistration {
+  id           String @id @default(cuid())
+  formData     Json   // Complete form data as JSON
+  status       String @default("draft") // "draft", "submitted", "approved", "rejected"
+  submittedAt  DateTime?
+  approvedAt   DateTime?
+  udyamRegNo   String?
+  gstin        String?
+  fssaiNo      String?
+  dpccNo       String?
+  factoryRegNo String?
+  fireNocNo    String?
+  drugLicNo    String?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("msme_registrations")
+}
+
+model UBIC {
+  id           String   @id @default(cuid())
+  ubicNumber   String   @unique
+  qrHash       String
+  cardData     Json
+  pdfPath      String?
+  pngPath      String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("ubic_cards")
+}
+
+model Scheme {
+  id              String   @id @default(cuid())
+  name            String
+  level           String   // "Central", "Delhi"
+  agency          String
+  category        String   // "Finance", "Marketing", "Tech", "Skill", "Export", "Green"
+  eligibility     Json     // Eligibility conditions as JSON
+  benefits        String
+  applyLink       String
+  deadline        DateTime?
+  notes           String?
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("schemes")
+}
+
+model License {
+  id          String @id @default(cuid())
+  title       String // e.g., "Udyam Registration", "GST Registration"
+  description String // e.g., "MSME registration certificate..."
+  status      String // "Active", "Pending", "Expiring", "Expired"
+  type        String // "Mandatory", "Industry Specific" - Renamed from category to fix the error
+  category    String // "Mandatory", "Industry Specific" - Renamed from category to fix the error
+  
+  // All other dynamic fields are stored in a single JSON object
+  // This matches the structure seen in the UI cards
+  details     Json
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("licenses")
+}
+
+model Document {
+  id            String   @id @default(cuid())
+  filename      String
+  originalName  String
+  mimetype      String
+  size          Int
+  path          String
+  documentType  String   // "aadhaar", "pan", "bank", "fssai", etc.
+  uploadedAt    DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("documents")
+}
+
+model ChatSession {
+  id          String   @id @default(cuid())
+  sessionId   String   @unique
+  messages    Json[]   // Array of message objects
+  language    String   @default("en")
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("chat_sessions")
+}
+
+model FAQ {
+  id          String   @id @default(cuid())
+  question    String
+  answer      String
+  category    String
+  language    String   @default("en")
+  keywords    String[] // For search indexing
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  @@map("faqs")
+}

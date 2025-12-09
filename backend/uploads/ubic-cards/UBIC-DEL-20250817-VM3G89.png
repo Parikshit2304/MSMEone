@@ -1,0 +1,162 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>UBIC Card - UBIC-DEL-20250817-VM3G89</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .card {
+            width: 800px;
+            height: 500px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            color: white;
+            position: relative;
+            overflow: hidden;
+        }
+        .card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: rgba(255,255,255,0.1);
+            transform: rotate(30deg);
+            z-index: 0;
+        }
+        .content {
+            position: relative;
+            z-index: 1;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 28px;
+            font-weight: bold;
+        }
+        .header p {
+            margin: 5px 0 0 0;
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        .main-content {
+            display: flex;
+            justify-content: space-between;
+        }
+        .left-section {
+            flex: 1;
+            padding-right: 30px;
+        }
+        .right-section {
+            text-align: center;
+        }
+        .field {
+            margin-bottom: 15px;
+        }
+        .field-label {
+            font-size: 12px;
+            opacity: 0.8;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .field-value {
+            font-size: 16px;
+            font-weight: bold;
+            margin-top: 2px;
+        }
+        .ubic-number {
+            background: rgba(255,255,255,0.2);
+            padding: 10px 15px;
+            border-radius: 8px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .qr-code {
+            width: 120px;
+            height: 120px;
+            background: white;
+            border-radius: 10px;
+            padding: 10px;
+            margin-bottom: 15px;
+        }
+        .licenses {
+            margin-top: 20px;
+        }
+        .license-item {
+            font-size: 12px;
+            margin: 5px 0;
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="content">
+            <div class="header">
+                <h1>UNIFIED BUSINESS IDENTITY CARD</h1>
+                <p>Government of Delhi | One Nation, One Portal</p>
+            </div>
+            
+            <div class="ubic-number">
+                <div class="field-label">UBIC Number</div>
+                <div class="field-value" style="font-size: 18px;">UBIC-DEL-20250817-VM3G89</div>
+            </div>
+            
+            <div class="main-content">
+                <div class="left-section">
+                    <div class="field">
+                        <div class="field-label">Entrepreneur Name</div>
+                        <div class="field-value">Parikshit Pandey</div>
+                    </div>
+                    
+                    <div class="field">
+                        <div class="field-label">Business Name</div>
+                        <div class="field-value">ABC enterprise</div>
+                    </div>
+                    
+                    <div class="field">
+                        <div class="field-label">Business Type</div>
+                        <div class="field-value">Computer Accecerioes</div>
+                    </div>
+                    
+                    <div class="field">
+                        <div class="field-label">Contact</div>
+                        <div class="field-value">8700939741</div>
+                        <div class="field-value" style="font-size: 14px;">iamparikshit2304@gmail.com</div>
+                    </div>
+                    
+                    <div class="licenses">
+                        <div class="field-label">License Numbers</div>
+                        <div class="license-item">UDYAM: UDYAM-DL-1755414956197-5929HG</div>
+                        
+                        
+                        
+                    </div>
+                </div>
+                
+                <div class="right-section">
+                    <img src="data:image/png;base64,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" alt="QR Code" class="qr-code">
+                    <div class="field-label">Scan to Verify</div>
+                    <div style="margin-top: 20px;">
+                        <div class="field-label">Issued Date</div>
+                        <div class="field-value" style="font-size: 14px;">17/8/2025</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
+  

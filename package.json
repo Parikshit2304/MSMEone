@@ -1,0 +1,26 @@
+{
+  "name": "msme-portal-delhi",
+  "version": "1.0.0",
+  "description": "One Nation, One Portal - MSME Registration Portal for Delhi",
+  "scripts": {
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:backend": "cd backend && npm run dev",
+    "dev:frontend": "cd frontend && npm run dev",
+    "build": "npm run build:frontend && npm run build:backend",
+    "build:frontend": "cd frontend && npm run build",
+    "build:backend": "cd backend && npm run build",
+    "setup": "npm install && cd backend && npm install && cd ../frontend && npm install",
+    "setup:db": "cd backend && npx prisma migrate dev && npx prisma db seed",
+    "start": "cd backend && npm start"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  },
+  "dependencies": {
+    "@google/generative-ai": "^0.24.1",
+    "@types/leaflet": "^1.9.20",
+    "leaflet": "^1.9.4",
+    "react-hot-toast": "^2.6.0",
+    "react-leaflet": "^5.0.0"
+  }
+}
